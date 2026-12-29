@@ -1,0 +1,124 @@
+<script type="text/javascript">var productName = "{{product.title | escape}}", productId = "{{product.id}}", productImageUrl = "{{ product.images[0] | product_img_url: 'medium' }}"; var productUrl = "{{product.url}}", productPrice = "{{product.price  | money_without_currency}}"; var productStock = "{{product.available}}", productCollection = "{{product.collections[0]}}"; var collectionTitle = "{{collection.title}}", collectionId = "{{collection.id}}",collectionUrl = "{{collection.url}}"; var customerName = "{{customer.name | default: 'anonymous'}}", userId = "{{customer.id | default: ''}}",userMail = "{{customer.email}}"; var pageName = "{{page.title}}",orderIdNew="{{order.order_number}}"; var pageType = "{{request.page_type}}"; var productStockStatus =  '0'; if  (productStock == 'false') { productStockStatus = '1'; }</script>
+
+<script type="text/javascript">
+   var productId = "{{product.id}}";
+   var apiStatus = 'app';
+   var apiVersion = 'v1';
+   var apiToken = 'b46222f5-722d-45e7-ba59-3d3f88d3eaf5';
+   var apiKey = '0cf25232-5217-4d67-9629-c5a93a23db7a';
+   var productName = "{{product.title | escape}}";
+   var userId = "{{customer.id | default: ''}}";
+   var userMail = "{{customer.email}}";
+   var userName = "{{customer.name}}";
+   var productUrl = "{{product.url}}";
+   var productImageUrl = "{{ product.images[0] | product_img_url: 'medium' }}";
+   
+   if (productId !== '' && productId !== undefined) {
+   
+     var apiUrl = `https://${apiStatus}.targetbay.com/api/${apiVersion}`;
+     var webhookUrl = `${apiUrl}/webhooks`;
+     var schemaUrl = `${webhookUrl}/review/schema?api_token=${apiToken}`;
+   
+     let schemaData = `&index_name=${apiKey}&product_id=${productId
+                     }&product_name=${encodeURIComponent(productName)}&user_id=${userId}&user_name=${userName
+                     }&user_email=${userMail}&qaDisplay=${1}&product_url=${productUrl
+                     }&product_image_url=${productImageUrl
+                     }&review_sort_by=${'recent'}&qa_sort_by=${'recent'}&pr_availability=${''}&pr_validuntil=${''
+                     }&pr_brand=${''}&pr_price=${''}&pr_mpn=${''}&pinned=${1}`;
+                 schemaData += `&type=reviews`;
+                 console.log('schemaData',schemaData);
+   
+     fetch(schemaUrl + schemaData, {
+                     method: 'GET',
+                     headers: {
+                         'Content-Type': 'application/x-www-form-urlencoded'
+                     }
+                 })
+                     .then(response => {
+                         if (!response.ok) {
+                             throw new Error('An Error Occurred');
+                         }
+                         return response.json();
+                     })
+                     .then(jsonResponse => {
+   
+                         if (jsonResponse.product_schema !== undefined && jsonResponse.product_schema !== '') {
+                             const cProd = document.createElement('script');
+                             console.log('init');
+   
+                             cProd.setAttribute('type', 'application/ld+json');
+                             cProd.setAttribute('id', 'tbProductReviewProductSnippet1');
+   
+                             let metaDescription = document.querySelector('meta[name="description"]')?.content;
+   
+                             if (metaDescription != '' && metaDescription !== undefined) {
+                                 /* Decode special characters from the description */
+                                 metaDescription = metaDescription
+                                     .replaceAll('&', '&amp;')
+                                     .replaceAll('<', '&lt;')
+                                     .replaceAll('>', '&gt;')
+                                     .replaceAll('"', '&quot;')
+                                     .replaceAll("'", '&#039;');
+                                 const snippetElement = jsonResponse.product_schema;
+   
+                                 if (snippetElement !== '' && snippetElement !== undefined) {
+                                     if (
+                                         snippetElement.description !== '' &&
+                                         snippetElement.description !== undefined
+                                     ) {
+                                         snippetElement.description = metaDescription;
+                                     } else if (
+                                         snippetElement['@graph'].description !== '' &&
+                                         snippetElement['@graph'].description !== undefined
+                                     ) {
+                                         snippetElement['@graph'].description = metaDescription;
+                                     }
+                                     const oldSchema = JSON.stringify(snippetElement);
+   
+                                     cProd.appendChild(document.createTextNode(oldSchema));
+                                 }
+                             } else {
+                                 cProd.appendChild(
+                                     document.createTextNode(JSON.stringify(jsonResponse.product_schema)),
+                                 );
+                             }
+                             document.getElementsByTagName('head')[0].appendChild(cProd);
+                         }
+   
+                         if (jsonResponse.schema !== undefined && jsonResponse.schema !== '') {
+                             const c = document.createElement('script');
+   
+                             c.setAttribute('type', 'application/ld+json');
+                             c.setAttribute('id', 'tbProductReviewSnippet');
+                             c.appendChild(document.createTextNode(JSON.stringify(jsonResponse.schema)));
+                             document.getElementsByTagName('head')[0].appendChild(c);
+                         }
+                         if (jsonResponse.qa_schema !== undefined && jsonResponse.qa_schema !== '') {
+                             const cQa = document.createElement('script');
+   
+                             cQa.setAttribute('type', 'application/ld+json');
+                             cQa.setAttribute('id', 'tbProductReviewSnippet');
+                             cQa.appendChild(document.createTextNode(JSON.stringify(jsonResponse.qa_schema)));
+                             document.getElementsByTagName('head')[0].appendChild(cQa);
+                         }
+   
+                         if (
+                             jsonResponse.aggregate_schema !== undefined &&
+                             jsonResponse.aggregate_schema !== ''
+                         ) {
+                             const cProdAggr = document.createElement('script');
+   
+                             cProdAggr.setAttribute('type', 'application/ld+json');
+                             cProdAggr.setAttribute('id', 'tbProductReviewAggregateSnippet');
+                             cProdAggr.appendChild(
+                                 document.createTextNode(JSON.stringify(jsonResponse.aggregate_schema)),
+                             );
+                             document.getElementsByTagName('head')[0].appendChild(cProdAggr);
+                         }
+                     })
+                     .catch(error => {
+                         console.error('There was a problem with the fetch operation in reviewSchemaUrl:', error);
+                     });
+   
+   }
+     </script>
